@@ -1,0 +1,206 @@
+{
+  "$schema": "https://open-design.ai/schemas/plugin.v1.json",
+  "specVersion": "1.0.0",
+  "name": "prompt-validation-qa",
+  "title": "Prompt Validation QA",
+  "version": "0.1.0",
+  "description": "Validate an existing Open Design artifact against the user's prompt and acceptance criteria, then optionally patch it.",
+  "author": {
+    "name": "shangxinyu1",
+    "url": "https://github.com/shangxinyu1"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/shangxinyu1/prompt-validation-qa",
+  "plugin": {
+    "repo": "https://github.com/shangxinyu1/prompt-validation-qa"
+  },
+  "tags": [
+    "qa",
+    "validation",
+    "review",
+    "responsive-web",
+    "tune-collab"
+  ],
+  "compat": {
+    "agentSkills": [
+      {
+        "path": "./SKILL.md"
+      }
+    ]
+  },
+  "od": {
+    "kind": "skill",
+    "taskKind": "tune-collab",
+    "mode": "qa",
+    "platform": "responsive-web",
+    "scenario": "validation-qa",
+    "useCase": {
+      "query": "Validate {{artifact_path}} against the user's prompt, {{acceptance_criteria}}, and {{focus}}. Produce a QA report and patch the artifact only when {{fix_mode}} requests it.",
+      "exampleOutputs": [
+        {
+          "path": "./examples/qa-report.example.md",
+          "title": "Example QA report"
+        }
+      ]
+    },
+    "context": {
+      "skills": [
+        {
+          "path": "./SKILL.md"
+        }
+      ],
+      "assets": [
+        "./assets/responsive-qa-checklist.md"
+      ],
+      "atoms": [
+        "discovery-question-form",
+        "todo-write",
+        "file-read",
+        "critique-theater",
+        "patch-edit",
+        "diff-review",
+        "handoff"
+      ]
+    },
+    "pipeline": {
+      "stages": [
+        {
+          "id": "discovery",
+          "atoms": [
+            "discovery-question-form"
+          ]
+        },
+        {
+          "id": "plan",
+          "atoms": [
+            "todo-write"
+          ]
+        },
+        {
+          "id": "inspect",
+          "atoms": [
+            "file-read"
+          ]
+        },
+        {
+          "id": "critique",
+          "atoms": [
+            "critique-theater"
+          ],
+          "repeat": true,
+          "until": "critique.score>=4 || iterations>=3",
+          "onFailure": "retry"
+        },
+        {
+          "id": "patch",
+          "atoms": [
+            "patch-edit",
+            "diff-review"
+          ],
+          "onFailure": "skip"
+        },
+        {
+          "id": "handoff",
+          "atoms": [
+            "handoff"
+          ]
+        }
+      ]
+    },
+    "genui": {
+      "surfaces": [
+        {
+          "id": "qa-brief",
+          "kind": "form",
+          "persist": "conversation",
+          "trigger": {
+            "stageId": "discovery",
+            "atom": "discovery-question-form"
+          },
+          "prompt": "Collect the minimum information required to validate an existing artifact honestly.",
+          "schema": {
+            "description": "Only ask for missing essentials.",
+            "questions": [
+              {
+                "id": "artifact_path",
+                "label": "Artifact path",
+                "type": "text",
+                "required": true
+              },
+              {
+                "id": "acceptance_criteria",
+                "label": "Acceptance criteria",
+                "type": "textarea"
+              },
+              {
+                "id": "fix_mode",
+                "label": "Mode",
+                "type": "radio",
+                "required": true,
+                "options": [
+                  "report-only",
+                  "report-and-patch"
+                ]
+              }
+            ]
+          },
+          "onTimeout": "skip",
+          "timeout": 600
+        }
+      ]
+    },
+    "inputs": [
+      {
+        "name": "artifact_path",
+        "type": "string",
+        "required": true,
+        "label": "Artifact path",
+        "placeholder": "index.html"
+      },
+      {
+        "name": "acceptance_criteria",
+        "type": "text",
+        "required": false,
+        "label": "Acceptance criteria",
+        "placeholder": "Prompt requirements, product rules, or review checklist."
+      },
+      {
+        "name": "focus",
+        "type": "select",
+        "required": false,
+        "label": "Primary focus",
+        "options": [
+          "prompt alignment",
+          "responsive behavior",
+          "interaction fidelity",
+          "accessibility",
+          "copy clarity"
+        ],
+        "default": "responsive behavior"
+      },
+      {
+        "name": "fix_mode",
+        "type": "select",
+        "required": true,
+        "label": "Output mode",
+        "options": [
+          "report-only",
+          "report-and-patch"
+        ],
+        "default": "report-only"
+      },
+      {
+        "name": "report_path",
+        "type": "string",
+        "required": false,
+        "label": "QA report path",
+        "default": "qa-report.md"
+      }
+    ],
+    "capabilities": [
+      "prompt:inject",
+      "fs:read",
+      "fs:write"
+    ]
+  }
+}
